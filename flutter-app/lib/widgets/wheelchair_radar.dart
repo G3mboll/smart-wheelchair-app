@@ -78,7 +78,7 @@ class _WheelchairTopIcon extends StatelessWidget {
         border: Border.all(color: ringColor, width: 2.5),
         boxShadow: [
           BoxShadow(
-            color: ringColor.withOpacity(0.25),
+            color: ringColor.withValues(alpha: 0.25),
             blurRadius: 16,
             spreadRadius: 2,
           ),
@@ -124,10 +124,10 @@ class _DistanceBadge extends StatelessWidget {
     final zoneColor = SensorReadings.colorFor(distanceCm);
 
     return Container(
-      width: 96,
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+      constraints: const BoxConstraints(minWidth: 100),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
       decoration: BoxDecoration(
-        color: zoneColor.withOpacity(0.14),
+        color: zoneColor.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: zoneColor, width: 1.5),
       ),
@@ -135,16 +135,21 @@ class _DistanceBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: 15, color: zoneColor),
               const SizedBox(width: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  color: zoneColor,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: zoneColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],

@@ -49,18 +49,18 @@ ThemeData buildSanadTheme() {
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: SanadColors.cardSurface,
-      indicatorColor: SanadColors.primaryBlue.withOpacity(0.28),
+      indicatorColor: SanadColors.primaryBlue.withValues(alpha: 0.28),
       height: 70,
-      labelTextStyle: MaterialStateProperty.resolveWith((states) {
-        final isSelected = states.contains(MaterialState.selected);
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        final isSelected = states.contains(WidgetState.selected);
         return TextStyle(
           color: isSelected ? SanadColors.neonCyan : SanadColors.textSecondary,
           fontSize: 12,
           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
         );
       }),
-      iconTheme: MaterialStateProperty.resolveWith((states) {
-        final isSelected = states.contains(MaterialState.selected);
+      iconTheme: WidgetStateProperty.resolveWith((states) {
+        final isSelected = states.contains(WidgetState.selected);
         return IconThemeData(
           color: isSelected ? SanadColors.neonCyan : SanadColors.textSecondary,
           size: 26,

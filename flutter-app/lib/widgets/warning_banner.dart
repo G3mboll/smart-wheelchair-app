@@ -22,28 +22,28 @@ class WarningBanner extends StatelessWidget {
     String message;
 
     if (!state.usbConnected) {
-      bgColor = SanadColors.dangerRed.withOpacity(0.18);
+      bgColor = SanadColors.dangerRed.withValues(alpha: 0.18);
       borderColor = SanadColors.dangerRed;
       icon = Icons.usb_off_rounded;
       message = strings.bannerUsbDisconnected;
     } else if (state.status == SystemStatus.stopped) {
-      bgColor = SanadColors.dangerRed.withOpacity(0.18);
+      bgColor = SanadColors.dangerRed.withValues(alpha: 0.18);
       borderColor = SanadColors.dangerRed;
       icon = Icons.pan_tool_rounded;
       message = strings.bannerEmergencyStopped;
     } else if (state.obstacleDetected) {
-      bgColor = SanadColors.dangerRed.withOpacity(0.18);
+      bgColor = SanadColors.dangerRed.withValues(alpha: 0.18);
       borderColor = SanadColors.dangerRed;
       icon = Icons.warning_amber_rounded;
       message = strings.bannerObstacleDetected;
     } else if (state.isLowBattery) {
-      bgColor = SanadColors.warningAmber.withOpacity(0.18);
+      bgColor = SanadColors.warningAmber.withValues(alpha: 0.18);
       borderColor = SanadColors.warningAmber;
       icon = Icons.battery_alert_rounded;
       message = strings.bannerLowBattery;
     } else {
-      bgColor = SanadColors.neonCyan.withOpacity(0.10);
-      borderColor = SanadColors.neonCyan.withOpacity(0.45);
+      bgColor = SanadColors.neonCyan.withValues(alpha: 0.10);
+      borderColor = SanadColors.neonCyan.withValues(alpha: 0.45);
       icon = Icons.science_outlined;
       message = strings.mockModeBadge;
     }

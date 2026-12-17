@@ -108,7 +108,7 @@ class SystemScreen extends StatelessWidget {
                 const SizedBox(height: 10),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  activeColor: SanadColors.readyGreen,
+                  activeThumbColor: SanadColors.readyGreen,
                   title: Text(
                     s.simulateUsbToggle,
                     style: const TextStyle(

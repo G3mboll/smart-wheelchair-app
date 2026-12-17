@@ -48,7 +48,7 @@ class _HomeShellState extends State<HomeShell> {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: SanadColors.primaryBlue.withOpacity(0.22),
+                      color: SanadColors.primaryBlue.withValues(alpha: 0.22),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: SanadColors.neonCyan),
                     ),

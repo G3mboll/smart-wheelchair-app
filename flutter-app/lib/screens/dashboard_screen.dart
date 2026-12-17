@@ -132,7 +132,7 @@ class DashboardScreen extends StatelessWidget {
                   height: 48,
                   decoration: BoxDecoration(
                     color: SensorReadings.colorFor(state.sensors.minDistanceCm)
-                        .withOpacity(0.16),
+                        .withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(

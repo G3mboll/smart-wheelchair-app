@@ -226,7 +226,7 @@ class ControlScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: SanadColors.primaryBlue.withOpacity(0.2),
+                          color: SanadColors.primaryBlue.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -380,10 +380,10 @@ class _HoldDirectionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bgColor = !enabled
-        ? SanadColors.cardSurface.withOpacity(0.5)
+        ? SanadColors.cardSurface.withValues(alpha: 0.5)
         : (isActive ? SanadColors.neonCyan : SanadColors.primaryBlue);
     final fgColor = !enabled
-        ? SanadColors.textSecondary.withOpacity(0.5)
+        ? SanadColors.textSecondary.withValues(alpha: 0.5)
         : (isActive ? SanadColors.navyBackground : SanadColors.textPrimary);
 
     return Listener(
@@ -398,13 +398,13 @@ class _HoldDirectionButton extends StatelessWidget {
           color: bgColor,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isActive ? SanadColors.textPrimary : SanadColors.neonCyan.withOpacity(0.4),
+            color: isActive ? SanadColors.textPrimary : SanadColors.neonCyan.withValues(alpha: 0.4),
             width: isActive ? 2.5 : 1.5,
           ),
           boxShadow: isActive
               ? [
                   BoxShadow(
-                    color: SanadColors.neonCyan.withOpacity(0.45),
+                    color: SanadColors.neonCyan.withValues(alpha: 0.45),
                     blurRadius: 16,
                     spreadRadius: 1,
                   ),
@@ -452,7 +452,7 @@ class _VoiceMockChip extends StatelessWidget {
         ),
       ),
       backgroundColor: isDanger
-          ? SanadColors.dangerRed.withOpacity(0.16)
+          ? SanadColors.dangerRed.withValues(alpha: 0.16)
           : SanadColors.navyBackground,
       side: BorderSide(
         color: isDanger ? SanadColors.dangerRed : SanadColors.primaryBlue,

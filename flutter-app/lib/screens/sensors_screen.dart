@@ -45,7 +45,7 @@ class SensorsScreen extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             margin: const EdgeInsets.only(bottom: 14),
             decoration: BoxDecoration(
-              color: SanadColors.dangerRed.withOpacity(0.18),
+              color: SanadColors.dangerRed.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: SanadColors.dangerRed, width: 1.5),
             ),
