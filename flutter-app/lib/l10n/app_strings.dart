@@ -1,0 +1,129 @@
+import 'package:flutter/material.dart';
+
+enum AppLanguage { ar, en }
+
+/// Lightweight bilingual strings (Arabic + English) with zero external packages.
+class AppStrings {
+  const AppStrings(this.language);
+
+  final AppLanguage language;
+
+  bool get isArabic => language == AppLanguage.ar;
+  TextDirection get textDirection =>
+      isArabic ? TextDirection.rtl : TextDirection.ltr;
+
+  String t(String ar, String en) => isArabic ? ar : en;
+
+  // App header & navigation
+  String get appName => t('سَنَد', 'SANAD');
+  String get appSubtitle =>
+      t('الكرسي المتحرك الذكي', 'Smart Assistive Wheelchair');
+  String get langToggleLabel => isArabic ? 'EN' : 'عربي';
+
+  String get navDashboard => t('الرئيسية', 'Dashboard');
+  String get navControl => t('التحكم', 'Control');
+  String get navSensors => t('الحساسات', 'Sensors');
+  String get navSystem => t('النظام', 'System');
+
+  // Banners & status
+  String get mockModeBadge =>
+      t('وضع تجريبي (Mock Data — بدون هاردوير)', 'MOCK MODE (Simulated Data)');
+  String get bannerUsbDisconnected => t(
+        'كابل USB غير متصل — الحركة متوقفة تلقائيًا للأمان',
+        'USB OTG Disconnected — Movement locked for safety',
+      );
+  String get bannerEmergencyStopped => t(
+        'إيقاف طوارئ نشط — اضغط «استئناف» للمتابعة',
+        'Emergency STOP active — Tap Resume when safe',
+      );
+  String get bannerObstacleDetected => t(
+        'تم رصد عائق قريب — الأمان داخل المتحكم يوقف الحركة',
+        'Obstacle Detected — Controller safety stops movement',
+      );
+  String get bannerLowBattery => t(
+        'تحذير: البطارية منخفضة، يُنصح بالشحن قريبًا',
+        'Warning: Low battery, please recharge soon',
+      );
+
+  // System states
+  String get statusReady => t('جاهز', 'READY');
+  String get statusActive => t('قيد الحركة', 'ACTIVE');
+  String get statusStopped => t('متوقف', 'STOPPED');
+  String get statusError => t('خطأ', 'ERROR');
+
+  // Directions
+  String get dirStop => t('توقف', 'STOP');
+  String get dirForward => t('أمام', 'FORWARD');
+  String get dirBackward => t('خلف', 'BACKWARD');
+  String get dirLeft => t('يسار', 'LEFT');
+  String get dirRight => t('يمين', 'RIGHT');
+
+  // Dashboard
+  String get usbConnection => t('اتصال USB Serial (OTG)', 'USB Serial (OTG)');
+  String get connected => t('متصل', 'Connected');
+  String get disconnected => t('غير متصل', 'Disconnected');
+  String get systemStatus => t('حالة النظام', 'System Status');
+  String get battery => t('البطارية', 'Battery');
+  String get currentMovement => t('الحركة الحالية', 'Current Movement');
+  String get fixedSpeedTitle => t('السرعة', 'Speed Mode');
+  String get fixedSpeedValue => t('ثابتة آمنة (بدون مستويات)', 'Fixed Safe Speed');
+  String get sensorsOverview => t('ملخص حساسات العوائق', 'Obstacle Sensors');
+  String get closestObstacle => t('أقرب مسافة', 'Closest Reading');
+  String get safeClear => t('المسار آمن', 'Path Clear');
+  String get cautionNear => t('عائق قريب', 'Object Near');
+  String get dangerObstacle => t('عائق — توقف', 'Obstacle Detected');
+  String get quickEmergencyStop => t('إيقاف طوارئ STOP', 'EMERGENCY STOP');
+
+  // Control screen
+  String get holdToMoveHint => t(
+        'اضغط باستمرار للتحرك — رفع الإصبع يوقف الكرسي فورًا',
+        'Hold to move — Releasing stops the wheelchair immediately',
+      );
+  String get stopButtonLabel => t('إيقاف فوري  STOP', 'EMERGENCY STOP');
+  String get resumeLabel => t('استئناف التشغيل', 'Resume Ready');
+  String get voiceControlTitle => t('التحكم الصوتي (واجهة v1)', 'Voice Control (v1 UI)');
+  String get voiceTapToListen => t('اضغط للاستماع لأمر صوتي', 'Tap to listen for a voice command');
+  String get voiceListening => t('جاري الاستماع... قل: أمام / خلف / يمين / يسار / قف',
+      'Listening... Say: Forward / Backward / Left / Right / Stop');
+  String get voiceStopListening => t('إيقاف الاستماع', 'Stop Listening');
+  String get voiceSimulateHint => t('محاكاة أمر صوتي (Mock):', 'Simulate voice command (Mock):');
+  String get lastCommandLabel => t('آخر أمر بروتوكول (مسودة)', 'Last Protocol TX (Draft)');
+
+  // Sensors screen
+  String get sensorsTitle => t('خريطة الحساسات العلوية', 'Top-Down Sensor Map');
+  String get sensorsSubtitle => t(
+        'المسافات بالسنتيمتر — بيانات تجريبية لحين حسم عدد الحساسات من الهاردوير',
+        'Distances in cm — Mock readings until hardware confirms sensor layout',
+      );
+  String get front => t('أمام', 'Front');
+  String get rear => t('خلف', 'Rear');
+  String get left => t('يسار', 'Left');
+  String get right => t('يمين', 'Right');
+  String get legendSafe => t('آمن (≥80 سم)', 'Safe (≥80 cm)');
+  String get legendNear => t('قريب (40–79 سم)', 'Near (40–79 cm)');
+  String get legendDanger => t('عائق (<40 سم)', 'Obstacle (<40 cm)');
+  String get mockScenarios => t('سيناريوهات محاكاة (Mock)', 'Mock Scenarios');
+  String get scenarioSafe => t('مسار آمن', 'All Clear');
+  String get scenarioFrontObstacle => t('عائق أمامي', 'Front Obstacle');
+  String get scenarioNarrow => t('ممر ضيق', 'Narrow Path');
+
+  // System screen
+  String get batteryStatusTitle => t('حالة البطارية', 'Battery Status');
+  String get batteryHealthy => t('ممتازة', 'Healthy');
+  String get batteryMedium => t('متوسطة', 'Moderate');
+  String get batteryLow => t('منخفضة', 'Low');
+  String get hardwareStatusTitle => t('حالة العتاد والاتصال (Mock)', 'Hardware & Link Status (Mock)');
+  String get simulateUsbToggle => t('محاكاة توصيل USB OTG', 'Simulate USB OTG Link');
+  String get controllerLabel => t('المتحكم', 'Controller');
+  String get controllerValue => t('ESP32 (الموديل قيد الحسم)', 'ESP32 (Model TBD)');
+  String get heartbeatLabel => t('نبضة الأمان (Heartbeat)', 'Safety Heartbeat');
+  String get heartbeatActive => t('PING كل 500ms (نشط)', 'PING every 500ms (Active)');
+  String get heartbeatInactive => t('متوقف (USB مفصول)', 'Paused (USB Disconnected)');
+  String get joystickLabel => t('الجويستيك الفيزيائي', 'Physical Joystick');
+  String get joystickValue => t('موجود على الكرسي', 'Present on wheelchair');
+  String get physicalEstopLabel => t('زر الطوارئ الفيزيائي', 'Physical E-Stop');
+  String get physicalEstopValue => t('قيد الإضافة على الكرسي', 'Planned on chassis');
+  String get recentAlertsTitle => t('سجل التنبيهات والأوامر', 'Recent Alerts & Log');
+  String get clearLog => t('مسح السجل', 'Clear');
+  String get emptyLog => t('لا توجد تنبيهات مسجلة بعد', 'No alerts logged yet');
+}

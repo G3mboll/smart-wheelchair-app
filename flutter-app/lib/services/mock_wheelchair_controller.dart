@@ -1,0 +1,318 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import '../l10n/app_strings.dart';
+import '../models/wheelchair_state.dart';
+
+/// Mock controller simulating the SANAD wheelchair over USB Serial (OTG).
+///
+/// No real hardware/USB driver is connected in v1.
+/// Commands mirror docs/PROTOCOL-DRAFT.md:
+/// FORWARD, BACKWARD, LEFT, RIGHT, STOP, GET_STATUS, PING (500ms).
+class MockWheelchairController extends ChangeNotifier {
+  MockWheelchairController({bool startHeartbeat = true})
+      : _language = AppLanguage.ar,
+        _state = WheelchairState(
+          usbConnected: true,
+          status: SystemStatus.ready,
+          batteryPercent: 85,
+          direction: MovementDirection.stop,
+          sensors: const SensorReadings(
+            frontCm: 120,
+            rearCm: 100,
+            leftCm: 80,
+            rightCm: 95,
+          ),
+          isVoiceListening: false,
+          lastCommand: 'GET_STATUS',
+          lastVoiceTranscript: null,
+          heartbeatCount: 0,
+          logs: [
+            AlertEntry(
+              timestamp: DateTime.now(),
+              messageAr: 'تشغيل الوضع التجريبي (Mock Data) — بانتظار تأكيد الهاردوير',
+              messageEn: 'Mock mode initialized — awaiting hardware confirmation',
+            ),
+            AlertEntry(
+              timestamp: DateTime.now(),
+              messageAr: 'اتصال USB Serial (OTG) تجريبي نشط (115200 baud draft)',
+              messageEn: 'Simulated USB Serial (OTG) link active (115200 baud draft)',
+            ),
+          ],
+        ) {
+    if (startHeartbeat) {
+      _heartbeatTimer = Timer.periodic(
+        const Duration(milliseconds: 500),
+        (_) => _onHeartbeatTick(),
+      );
+    }
+  }
+
+  AppLanguage _language;
+  WheelchairState _state;
+  Timer? _heartbeatTimer;
+
+  AppLanguage get language => _language;
+  AppStrings get strings => AppStrings(_language);
+  WheelchairState get state => _state;
+
+  void toggleLanguage() {
+    _language =
+        _language == AppLanguage.ar ? AppLanguage.en : AppLanguage.ar;
+    notifyListeners();
+  }
+
+  void _onHeartbeatTick() {
+    if (!_state.usbConnected) return;
+    _state = _state.copyWith(heartbeatCount: _state.heartbeatCount + 1);
+    notifyListeners();
+  }
+
+  /// Hold-to-move: starts moving while button is held down.
+  void startMove(MovementDirection direction) {
+    if (direction == MovementDirection.stop) {
+      stopMovement();
+      return;
+    }
+
+    if (!_state.usbConnected) {
+      _addLog(
+        ar: 'رُفض أمر الحركة: كابل USB غير متصل',
+        en: 'Move blocked: USB OTG cable disconnected',
+        isWarning: true,
+      );
+      return;
+    }
+
+    if (_state.status == SystemStatus.stopped ||
+        _state.status == SystemStatus.error) {
+      _addLog(
+        ar: 'الحركة موقوفة (طوارئ) — اضغط «استئناف» أولًا',
+        en: 'Emergency stop active — tap Resume first',
+        isWarning: true,
+      );
+      return;
+    }
+
+    if (direction == MovementDirection.forward &&
+        _state.sensors.frontCm < SensorReadings.dangerThresholdCm) {
+      _state = _state.copyWith(
+        direction: MovementDirection.stop,
+        lastCommand: 'STOP',
+      );
+      _addLog(
+        ar: 'إيقاف أمان: عائق أمامي على بعد ${_state.sensors.frontCm} سم',
+        en: 'Safety stop: Front obstacle at ${_state.sensors.frontCm} cm',
+        isWarning: true,
+      );
+      return;
+    }
+
+    final cmd = _protocolCommandFor(direction);
+    _state = _state.copyWith(
+      status: SystemStatus.active,
+      direction: direction,
+      lastCommand: cmd,
+    );
+    notifyListeners();
+  }
+
+  /// Dead-man release: immediately stops movement when finger is lifted.
+  void releaseMove() {
+    if (_state.direction == MovementDirection.stop) return;
+    _state = _state.copyWith(
+      status: _state.usbConnected ? SystemStatus.ready : SystemStatus.error,
+      direction: MovementDirection.stop,
+      lastCommand: 'STOP',
+    );
+    notifyListeners();
+  }
+
+  /// Stops movement without locking into emergency stop.
+  void stopMovement() {
+    _state = _state.copyWith(
+      status: _state.usbConnected ? SystemStatus.ready : SystemStatus.error,
+      direction: MovementDirection.stop,
+      lastCommand: 'STOP',
+    );
+    notifyListeners();
+  }
+
+  /// Emergency STOP button: halts movement and locks status to STOPPED.
+  void triggerEmergencyStop() {
+    _state = _state.copyWith(
+      status: SystemStatus.stopped,
+      direction: MovementDirection.stop,
+      isVoiceListening: false,
+      lastCommand: 'STOP',
+    );
+    _addLog(
+      ar: 'تم تفعيل إيقاف الطوارئ (STOP)',
+      en: 'Emergency STOP triggered',
+      isWarning: true,
+    );
+  }
+
+  /// Resumes from STOPPED to READY when USB is connected.
+  void resumeFromStop() {
+    if (!_state.usbConnected) {
+      _addLog(
+        ar: 'لا يمكن الاستئناف وكابل USB مفصول',
+        en: 'Cannot resume while USB is disconnected',
+        isWarning: true,
+      );
+      return;
+    }
+    _state = _state.copyWith(
+      status: SystemStatus.ready,
+      direction: MovementDirection.stop,
+      lastCommand: 'GET_STATUS',
+    );
+    _addLog(
+      ar: 'تم استئناف حالة الجاهزية (READY)',
+      en: 'System resumed to READY',
+    );
+  }
+
+  /// Toggle Voice Control listening state (UI + mock simulation in v1).
+  void toggleVoiceListening() {
+    final nextListening = !_state.isVoiceListening;
+    _state = _state.copyWith(
+      isVoiceListening: nextListening,
+      clearVoiceTranscript: nextListening,
+    );
+    _addLog(
+      ar: nextListening ? 'بدء الاستماع الصوتي (Mock)' : 'إيقاف الاستماع الصوتي',
+      en: nextListening ? 'Voice listening started (Mock)' : 'Voice listening stopped',
+    );
+  }
+
+  /// Simulates receiving a recognized voice command in Mock mode.
+  void simulateVoiceCommand(MovementDirection direction, String spokenLabel) {
+    _state = _state.copyWith(
+      isVoiceListening: false,
+      lastVoiceTranscript: spokenLabel,
+    );
+    if (direction == MovementDirection.stop) {
+      triggerEmergencyStop();
+      return;
+    }
+    _addLog(
+      ar: 'أمر صوتي تجريبي: «$spokenLabel» ← ${_protocolCommandFor(direction)}',
+      en: 'Mock voice command: "$spokenLabel" -> ${_protocolCommandFor(direction)}',
+    );
+    startMove(direction);
+  }
+
+  /// Simulate USB cable connect/disconnect (demonstrates auto-stop safety).
+  void setUsbConnected(bool connected) {
+    if (connected) {
+      _state = _state.copyWith(
+        usbConnected: true,
+        status: SystemStatus.ready,
+        direction: MovementDirection.stop,
+        lastCommand: 'GET_STATUS',
+      );
+      _addLog(
+        ar: 'تم توصيل كابل USB Serial (OTG) التجريبي',
+        en: 'Simulated USB Serial (OTG) connected',
+      );
+    } else {
+      _state = _state.copyWith(
+        usbConnected: false,
+        status: SystemStatus.error,
+        direction: MovementDirection.stop,
+        isVoiceListening: false,
+        lastCommand: 'STOP',
+      );
+      _addLog(
+        ar: 'انقطاع كابل USB — تم إيقاف الحركة تلقائيًا',
+        en: 'USB cable disconnected — automatic safety STOP',
+        isWarning: true,
+      );
+    }
+  }
+
+  /// Simulate battery level for testing UI thresholds.
+  void setMockBattery(int percent) {
+    final clamped = percent.clamp(0, 100);
+    _state = _state.copyWith(batteryPercent: clamped);
+    if (clamped <= 20) {
+      _addLog(
+        ar: 'تنبيه: البطارية منخفضة ($clamped%)',
+        en: 'Warning: Battery low ($clamped%)',
+        isWarning: true,
+      );
+    } else {
+      notifyListeners();
+    }
+  }
+
+  /// Apply predefined mock obstacle scenarios on the Sensors screen.
+  void applySensorScenario(SensorReadings readings, String labelAr, String labelEn) {
+    var nextDirection = _state.direction;
+    var nextStatus = _state.status;
+    var nextCmd = _state.lastCommand;
+
+    if (readings.hasObstacle && _state.direction != MovementDirection.stop) {
+      nextDirection = MovementDirection.stop;
+      nextStatus = SystemStatus.stopped;
+      nextCmd = 'STOP';
+    }
+
+    _state = _state.copyWith(
+      sensors: readings,
+      direction: nextDirection,
+      status: nextStatus,
+      lastCommand: nextCmd,
+    );
+    _addLog(
+      ar: 'تحديث الحساسات (Mock): $labelAr',
+      en: 'Sensor scenario (Mock): $labelEn',
+      isWarning: readings.hasObstacle,
+    );
+  }
+
+  void clearLogs() {
+    _state = _state.copyWith(logs: const []);
+    notifyListeners();
+  }
+
+  String _protocolCommandFor(MovementDirection direction) {
+    switch (direction) {
+      case MovementDirection.forward:
+        return 'FORWARD';
+      case MovementDirection.backward:
+        return 'BACKWARD';
+      case MovementDirection.left:
+        return 'LEFT';
+      case MovementDirection.right:
+        return 'RIGHT';
+      case MovementDirection.stop:
+        return 'STOP';
+    }
+  }
+
+  void _addLog({
+    required String ar,
+    required String en,
+    bool isWarning = false,
+  }) {
+    final updated = [
+      AlertEntry(
+        timestamp: DateTime.now(),
+        messageAr: ar,
+        messageEn: en,
+        isWarning: isWarning,
+      ),
+      ..._state.logs.take(19),
+    ];
+    _state = _state.copyWith(logs: updated);
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _heartbeatTimer?.cancel();
+    super.dispose();
+  }
+}
