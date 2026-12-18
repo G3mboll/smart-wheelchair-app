@@ -64,6 +64,7 @@ class MockWheelchairController extends ChangeNotifier {
   bool _wifiPollInFlight = false;
   int _wifiTickCounter = 0;
   int _consecutiveWifiFailures = 0;
+  bool _manualEmergencyStop = false;
   static const int _maxWifiFailuresBeforeDisconnect = 4;
   AppLanguage _language;
   WheelchairState _state;
@@ -117,6 +118,11 @@ class MockWheelchairController extends ChangeNotifier {
       }
 
       _consecutiveWifiFailures = 0;
+      final nextStatus = _manualEmergencyStop
+          ? SystemStatus.stopped
+          : (_state.direction != MovementDirection.stop
+              ? SystemStatus.active
+              : SystemStatus.ready);
       _state = _state.copyWith(
         usbConnected: true,
         heartbeatCount: _state.heartbeatCount + 1,
@@ -128,9 +134,7 @@ class MockWheelchairController extends ChangeNotifier {
           leftCm: telemetry.leftCm,
           rightCm: telemetry.rightCm,
         ),
-        status: telemetry.obstacle ? SystemStatus.stopped : _state.status,
-        direction:
-            telemetry.obstacle ? MovementDirection.stop : _state.direction,
+        status: nextStatus,
       );
       notifyListeners();
     } finally {
@@ -198,6 +202,7 @@ class MockWheelchairController extends ChangeNotifier {
     if (telemetry != null) {
       _consecutiveWifiFailures = 0;
       _wifiTickCounter = 0;
+      _manualEmergencyStop = false;
       _state = _state.copyWith(
         connectionMode: ConnectionMode.wifi,
         isConnectingWifi: false,
@@ -277,7 +282,8 @@ class MockWheelchairController extends ChangeNotifier {
       return;
     }
 
-    if (direction == MovementDirection.forward &&
+    if (!_state.isWifiMode &&
+        direction == MovementDirection.forward &&
         _state.sensors.frontCm < SensorReadings.dangerThresholdCm) {
       _state = _state.copyWith(
         direction: MovementDirection.stop,
@@ -326,6 +332,7 @@ class MockWheelchairController extends ChangeNotifier {
 
   /// Emergency STOP button: halts movement and locks status to STOPPED.
   void triggerEmergencyStop() {
+    _manualEmergencyStop = true;
     if (enableRealSpeech) {
       unawaited(_voiceService.stopListening());
     }
@@ -353,6 +360,7 @@ class MockWheelchairController extends ChangeNotifier {
       );
       return;
     }
+    _manualEmergencyStop = false;
     _state = _state.copyWith(
       status: SystemStatus.ready,
       direction: MovementDirection.stop,
