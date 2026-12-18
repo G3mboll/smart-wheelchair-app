@@ -24,7 +24,7 @@ class WarningBanner extends StatelessWidget {
     if (!state.usbConnected) {
       bgColor = SanadColors.dangerRed.withValues(alpha: 0.18);
       borderColor = SanadColors.dangerRed;
-      icon = Icons.usb_off_rounded;
+      icon = Icons.wifi_off_rounded;
       message = strings.bannerUsbDisconnected;
     } else if (state.status == SystemStatus.stopped) {
       bgColor = SanadColors.dangerRed.withValues(alpha: 0.18);
@@ -41,6 +41,11 @@ class WarningBanner extends StatelessWidget {
       borderColor = SanadColors.warningAmber;
       icon = Icons.battery_alert_rounded;
       message = strings.bannerLowBattery;
+    } else if (state.isWifiMode) {
+      bgColor = SanadColors.readyGreen.withValues(alpha: 0.14);
+      borderColor = SanadColors.readyGreen;
+      icon = Icons.wifi_rounded;
+      message = '${strings.wifiConnectedBadge} (${state.wifiHost})';
     } else {
       bgColor = SanadColors.neonCyan.withValues(alpha: 0.10);
       borderColor = SanadColors.neonCyan.withValues(alpha: 0.45);

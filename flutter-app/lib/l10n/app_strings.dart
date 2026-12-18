@@ -27,10 +27,13 @@ class AppStrings {
 
   // Banners & status
   String get mockModeBadge =>
-      t('وضع تجريبي (Mock Data — بدون هاردوير)', 'MOCK MODE (Simulated Data)');
+      t('وضع تجريبي (Mock) — فعّل Wi-Fi من شاشة النظام للربط بالكرسي',
+          'MOCK MODE — Switch to Wi-Fi in System screen to connect ESP32');
+  String get wifiConnectedBadge =>
+      t('متصل بالكرسي عبر Wi-Fi (ESP32)', 'Connected to SANAD via Wi-Fi (ESP32)');
   String get bannerUsbDisconnected => t(
-        'كابل USB غير متصل — الحركة متوقفة تلقائيًا للأمان',
-        'USB OTG Disconnected — Movement locked for safety',
+        'غير متصل بالكرسي (Wi-Fi) — الحركة متوقفة تلقائيًا للأمان',
+        'Wheelchair Disconnected — Movement locked for safety',
       );
   String get bannerEmergencyStopped => t(
         'إيقاف طوارئ نشط — اضغط «استئناف» للمتابعة',
@@ -59,7 +62,8 @@ class AppStrings {
   String get dirRight => t('يمين', 'RIGHT');
 
   // Dashboard
-  String get usbConnection => t('اتصال USB Serial (OTG)', 'USB Serial (OTG)');
+  String get usbConnection => t('اتصال الكرسي (Wi-Fi)', 'ESP32 Wi-Fi Link');
+  String get batteryNotAvailable => t('غير متاح (بدون حساس جهد)', 'N/A (No voltage sensor)');
   String get connected => t('متصل', 'Connected');
   String get disconnected => t('غير متصل', 'Disconnected');
   String get systemStatus => t('حالة النظام', 'System Status');
@@ -127,13 +131,18 @@ class AppStrings {
   String get batteryHealthy => t('ممتازة', 'Healthy');
   String get batteryMedium => t('متوسطة', 'Moderate');
   String get batteryLow => t('منخفضة', 'Low');
-  String get hardwareStatusTitle => t('حالة العتاد والاتصال (Mock)', 'Hardware & Link Status (Mock)');
-  String get simulateUsbToggle => t('محاكاة توصيل USB OTG', 'Simulate USB OTG Link');
+  String get hardwareStatusTitle => t('إعداد اتصال Wi-Fi (ESP32)', 'ESP32 Wi-Fi Connection');
+  String get connectionModeLabel => t('وضع التشغيل', 'Connection Mode');
+  String get modeMockLabel => t('تجريبي (Mock)', 'Mock Mode');
+  String get modeWifiLabel => t('واي فاي (ESP32)', 'Wi-Fi (ESP32)');
+  String get esp32IpLabel => t('عنوان IP للـ ESP32', 'ESP32 IP Address');
+  String get testWifiButton => t('اتصال / فحص Wi-Fi', 'Connect / Test Wi-Fi');
+  String get simulateUsbToggle => t('محاكاة حالة الاتصال (Mock)', 'Simulate Connection (Mock)');
   String get controllerLabel => t('المتحكم', 'Controller');
-  String get controllerValue => t('ESP32 (الموديل قيد الحسم)', 'ESP32 (Model TBD)');
+  String get controllerValue => t('ESP32 (MicroPython / Wi-Fi)', 'ESP32 (MicroPython / Wi-Fi)');
   String get heartbeatLabel => t('نبضة الأمان (Heartbeat)', 'Safety Heartbeat');
   String get heartbeatActive => t('PING كل 500ms (نشط)', 'PING every 500ms (Active)');
-  String get heartbeatInactive => t('متوقف (USB مفصول)', 'Paused (USB Disconnected)');
+  String get heartbeatInactive => t('متوقف (غير متصل)', 'Paused (Disconnected)');
   String get joystickLabel => t('الجويستيك الفيزيائي', 'Physical Joystick');
   String get joystickValue => t('موجود على الكرسي', 'Present on wheelchair');
   String get physicalEstopLabel => t('زر الطوارئ الفيزيائي', 'Physical E-Stop');

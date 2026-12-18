@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   geolocator: ^14.2.0
+  http: ^1.7.0
   speech_to_text: ^7.5.0
 
 dev_dependencies:

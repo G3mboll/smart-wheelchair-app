@@ -4,6 +4,7 @@ import '../l10n/app_strings.dart';
 import '../models/wheelchair_state.dart';
 import 'location_service.dart';
 import 'voice_command_service.dart';
+import 'wifi_transport.dart';
 
 /// Mock controller simulating the SANAD wheelchair over USB Serial (OTG).
 ///
@@ -17,9 +18,12 @@ class MockWheelchairController extends ChangeNotifier {
     this.enableRealLocation = true,
   }) : _language = AppLanguage.ar,
         _state = WheelchairState(
+          connectionMode: ConnectionMode.mock,
+          wifiHost: '192.168.4.1',
           usbConnected: true,
           status: SystemStatus.ready,
           batteryPercent: 85,
+          batteryAvailable: true,
           direction: MovementDirection.stop,
           sensors: const SensorReadings(
             frontCm: 120,
@@ -56,6 +60,8 @@ class MockWheelchairController extends ChangeNotifier {
   final bool enableRealLocation;
   final VoiceCommandService _voiceService = VoiceCommandService();
   final LocationService _locationService = LocationService();
+  final WifiTransport _wifiTransport = WifiTransport();
+  bool _wifiPollInFlight = false;
   AppLanguage _language;
   WheelchairState _state;
   Timer? _heartbeatTimer;
@@ -71,9 +77,144 @@ class MockWheelchairController extends ChangeNotifier {
   }
 
   void _onHeartbeatTick() {
+    if (_state.isWifiMode) {
+      if (!_state.usbConnected || _wifiPollInFlight) return;
+      unawaited(_pollWifiStatus());
+      return;
+    }
     if (!_state.usbConnected) return;
     _state = _state.copyWith(heartbeatCount: _state.heartbeatCount + 1);
     notifyListeners();
+  }
+
+  Future<void> _pollWifiStatus() async {
+    _wifiPollInFlight = true;
+    try {
+      final telemetry = await _wifiTransport.fetchStatus(_state.wifiHost);
+      if (telemetry == null) {
+        if (_state.usbConnected) {
+          _state = _state.copyWith(
+            usbConnected: false,
+            status: SystemStatus.error,
+            direction: MovementDirection.stop,
+            lastCommand: 'STOP',
+          );
+          _addLog(
+            ar: 'انقطع اتصال Wi-Fi مع الـ ESP32 — إيقاف أمان تلقائي',
+            en: 'ESP32 Wi-Fi link lost — automatic safety STOP',
+            isWarning: true,
+          );
+        }
+        return;
+      }
+
+      _state = _state.copyWith(
+        usbConnected: true,
+        heartbeatCount: _state.heartbeatCount + 1,
+        batteryAvailable: telemetry.batteryPercent != null,
+        batteryPercent: telemetry.batteryPercent ?? _state.batteryPercent,
+        sensors: SensorReadings(
+          frontCm: telemetry.frontCm,
+          rearCm: _state.sensors.rearCm,
+          leftCm: telemetry.leftCm,
+          rightCm: telemetry.rightCm,
+        ),
+        status: telemetry.obstacle ? SystemStatus.stopped : _state.status,
+        direction:
+            telemetry.obstacle ? MovementDirection.stop : _state.direction,
+      );
+      notifyListeners();
+    } finally {
+      _wifiPollInFlight = false;
+    }
+  }
+
+  /// Switch between Mock Mode and real ESP32 Wi-Fi Mode.
+  Future<void> setConnectionMode(ConnectionMode mode) async {
+    if (_state.connectionMode == mode) return;
+    if (mode == ConnectionMode.mock) {
+      _state = _state.copyWith(
+        connectionMode: ConnectionMode.mock,
+        usbConnected: true,
+        status: SystemStatus.ready,
+        batteryAvailable: true,
+        batteryPercent: 85,
+        direction: MovementDirection.stop,
+        lastCommand: 'GET_STATUS',
+      );
+      _addLog(
+        ar: 'التبديل إلى الوضع التجريبي (Mock)',
+        en: 'Switched to Mock Mode',
+      );
+      return;
+    }
+
+    _state = _state.copyWith(
+      connectionMode: ConnectionMode.wifi,
+      usbConnected: false,
+      status: SystemStatus.stopped,
+      direction: MovementDirection.stop,
+      lastCommand: 'CONNECT_WIFI',
+    );
+    _addLog(
+      ar: 'محاولة الاتصال بالـ ESP32 عبر Wi-Fi (${_state.wifiHost})...',
+      en: 'Connecting to ESP32 over Wi-Fi (${_state.wifiHost})...',
+    );
+    await testWifiConnection();
+  }
+
+  void setWifiHost(String host) {
+    final trimmed = host.trim();
+    if (trimmed.isEmpty) return;
+    _state = _state.copyWith(wifiHost: trimmed);
+    notifyListeners();
+  }
+
+  /// Tests / connects to the ESP32 HTTP server over Wi-Fi.
+  Future<bool> testWifiConnection() async {
+    final telemetry = await _wifiTransport.fetchStatus(_state.wifiHost);
+    if (telemetry != null) {
+      _state = _state.copyWith(
+        connectionMode: ConnectionMode.wifi,
+        usbConnected: true,
+        status: SystemStatus.ready,
+        direction: MovementDirection.stop,
+        batteryAvailable: telemetry.batteryPercent != null,
+        batteryPercent: telemetry.batteryPercent ?? 0,
+        sensors: SensorReadings(
+          frontCm: telemetry.frontCm,
+          rearCm: _state.sensors.rearCm,
+          leftCm: telemetry.leftCm,
+          rightCm: telemetry.rightCm,
+        ),
+        lastCommand: 'WIFI_OK',
+      );
+      _addLog(
+        ar: 'تم الاتصال بالـ ESP32 عبر Wi-Fi (${_state.wifiHost})',
+        en: 'Connected to ESP32 via Wi-Fi (${_state.wifiHost})',
+      );
+      return true;
+    }
+
+    _state = _state.copyWith(
+      connectionMode: ConnectionMode.wifi,
+      usbConnected: false,
+      status: SystemStatus.error,
+      direction: MovementDirection.stop,
+      lastCommand: 'WIFI_ERR',
+    );
+    _addLog(
+      ar: 'تعذر الوصول إلى ${_state.wifiHost} — تأكد إن الموبايل متصل بشبكة Wi-Fi الخاصة بالكرسي',
+      en: 'Cannot reach ${_state.wifiHost} — connect phone to SANAD Wi-Fi',
+      isWarning: true,
+    );
+    return false;
+  }
+
+  void _sendWifiIfActive(String path) {
+    if (_state.isWifiMode && _state.usbConnected) {
+      unawaited(_wifiTransport.sendCommand(_state.wifiHost, path));
+    }
   }
 
   /// Hold-to-move: starts moving while button is held down.
@@ -122,6 +263,7 @@ class MockWheelchairController extends ChangeNotifier {
       direction: direction,
       lastCommand: cmd,
     );
+    _sendWifiIfActive('/${direction.name}');
     notifyListeners();
   }
 
@@ -133,6 +275,7 @@ class MockWheelchairController extends ChangeNotifier {
       direction: MovementDirection.stop,
       lastCommand: 'STOP',
     );
+    _sendWifiIfActive('/stop');
     notifyListeners();
   }
 
@@ -143,6 +286,7 @@ class MockWheelchairController extends ChangeNotifier {
       direction: MovementDirection.stop,
       lastCommand: 'STOP',
     );
+    _sendWifiIfActive('/stop');
     notifyListeners();
   }
 
@@ -151,6 +295,7 @@ class MockWheelchairController extends ChangeNotifier {
     if (enableRealSpeech) {
       unawaited(_voiceService.stopListening());
     }
+    _sendWifiIfActive('/stop');
     _state = _state.copyWith(
       status: SystemStatus.stopped,
       direction: MovementDirection.stop,
@@ -475,6 +620,7 @@ class MockWheelchairController extends ChangeNotifier {
   @override
   void dispose() {
     _heartbeatTimer?.cancel();
+    _wifiTransport.dispose();
     if (enableRealSpeech) {
       unawaited(_voiceService.stopListening());
     }

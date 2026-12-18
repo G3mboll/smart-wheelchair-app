@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../models/wheelchair_state.dart';
 import '../services/mock_wheelchair_controller.dart';
 import '../theme/sanad_theme.dart';
 
-/// Screen 4: System & Battery — Battery %, USB/ESP32/Heartbeat mock status, and alerts log.
-class SystemScreen extends StatelessWidget {
+/// Screen 4: System & Battery — Battery %, Wi-Fi ESP32 settings, heartbeat status, and alerts log.
+class SystemScreen extends StatefulWidget {
   const SystemScreen({
     super.key,
     required this.controller,
@@ -12,7 +13,27 @@ class SystemScreen extends StatelessWidget {
   final MockWheelchairController controller;
 
   @override
+  State<SystemScreen> createState() => _SystemScreenState();
+}
+
+class _SystemScreenState extends State<SystemScreen> {
+  late final TextEditingController _ipController;
+
+  @override
+  void initState() {
+    super.initState();
+    _ipController = TextEditingController(text: widget.controller.state.wifiHost);
+  }
+
+  @override
+  void dispose() {
+    _ipController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
     final state = controller.state;
     final s = controller.strings;
 
@@ -47,10 +68,14 @@ class SystemScreen extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      '${state.batteryPercent}%',
+                      state.batteryAvailable
+                          ? '${state.batteryPercent}%'
+                          : s.batteryNotAvailable,
                       style: TextStyle(
-                        color: batteryColor,
-                        fontSize: 28,
+                        color: state.batteryAvailable
+                            ? batteryColor
+                            : SanadColors.textSecondary,
+                        fontSize: state.batteryAvailable ? 28 : 14,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -60,7 +85,9 @@ class SystemScreen extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: LinearProgressIndicator(
-                    value: state.batteryPercent / 100.0,
+                    value: state.batteryAvailable
+                        ? state.batteryPercent / 100.0
+                        : 0,
                     minHeight: 14,
                     backgroundColor: SanadColors.navyBackground,
                     valueColor: AlwaysStoppedAnimation<Color>(batteryColor),
@@ -105,28 +132,86 @@ class SystemScreen extends StatelessWidget {
                   s.hardwareStatusTitle,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 10),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  activeThumbColor: SanadColors.readyGreen,
-                  title: Text(
-                    s.simulateUsbToggle,
-                    style: const TextStyle(
-                      color: SanadColors.textPrimary,
-                      fontWeight: FontWeight.w700,
+                const SizedBox(height: 12),
+                // Connection Mode Toggle: Mock vs Wi-Fi (ESP32)
+                SegmentedButton<ConnectionMode>(
+                  segments: [
+                    ButtonSegment<ConnectionMode>(
+                      value: ConnectionMode.mock,
+                      label: Text(s.modeMockLabel),
+                      icon: const Icon(Icons.science_outlined, size: 18),
                     ),
-                  ),
-                  subtitle: Text(
-                    state.usbConnected ? s.connected : s.disconnected,
-                    style: TextStyle(
-                      color: state.usbConnected
-                          ? SanadColors.readyGreen
-                          : SanadColors.dangerRed,
+                    ButtonSegment<ConnectionMode>(
+                      value: ConnectionMode.wifi,
+                      label: Text(s.modeWifiLabel),
+                      icon: const Icon(Icons.wifi_rounded, size: 18),
                     ),
-                  ),
-                  value: state.usbConnected,
-                  onChanged: controller.setUsbConnected,
+                  ],
+                  selected: {state.connectionMode},
+                  onSelectionChanged: (selection) {
+                    if (selection.isNotEmpty) {
+                      controller.setConnectionMode(selection.first);
+                    }
+                  },
                 ),
+                const SizedBox(height: 12),
+                if (state.isWifiMode) ...[
+                  TextField(
+                    controller: _ipController,
+                    textDirection: TextDirection.ltr,
+                    keyboardType: TextInputType.url,
+                    decoration: InputDecoration(
+                      labelText: s.esp32IpLabel,
+                      hintText: '192.168.4.1',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onChanged: controller.setWifiHost,
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        controller.setWifiHost(_ipController.text);
+                        controller.testWifiConnection();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: SanadColors.primaryBlue,
+                        foregroundColor: SanadColors.textPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(Icons.wifi_find_rounded),
+                      label: Text(s.testWifiButton),
+                    ),
+                  ),
+                ] else ...[
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    activeThumbColor: SanadColors.readyGreen,
+                    title: Text(
+                      s.simulateUsbToggle,
+                      style: const TextStyle(
+                        color: SanadColors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: Text(
+                      state.usbConnected ? s.connected : s.disconnected,
+                      style: TextStyle(
+                        color: state.usbConnected
+                            ? SanadColors.readyGreen
+                            : SanadColors.dangerRed,
+                      ),
+                    ),
+                    value: state.usbConnected,
+                    onChanged: controller.setUsbConnected,
+                  ),
+                ],
                 const Divider(color: SanadColors.cardBorder),
                 _StatusRow(
                   icon: Icons.memory_rounded,

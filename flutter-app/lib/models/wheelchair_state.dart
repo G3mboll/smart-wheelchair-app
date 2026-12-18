@@ -4,6 +4,8 @@ import '../theme/sanad_theme.dart';
 
 enum SystemStatus { ready, active, stopped, error }
 
+enum ConnectionMode { mock, wifi }
+
 enum MovementDirection { stop, forward, backward, left, right }
 
 enum SensorZone { safe, near, danger }
@@ -75,9 +77,12 @@ class AlertEntry {
 
 class WheelchairState {
   const WheelchairState({
+    required this.connectionMode,
+    required this.wifiHost,
     required this.usbConnected,
     required this.status,
     required this.batteryPercent,
+    this.batteryAvailable = true,
     required this.direction,
     required this.sensors,
     required this.isVoiceListening,
@@ -91,9 +96,12 @@ class WheelchairState {
     required this.logs,
   });
 
+  final ConnectionMode connectionMode;
+  final String wifiHost;
   final bool usbConnected;
   final SystemStatus status;
   final int batteryPercent;
+  final bool batteryAvailable;
   final MovementDirection direction;
   final SensorReadings sensors;
   final bool isVoiceListening;
@@ -106,8 +114,9 @@ class WheelchairState {
   final int heartbeatCount;
   final List<AlertEntry> logs;
 
+  bool get isWifiMode => connectionMode == ConnectionMode.wifi;
   bool get obstacleDetected => sensors.hasObstacle;
-  bool get isLowBattery => batteryPercent <= 20;
+  bool get isLowBattery => batteryAvailable && batteryPercent <= 20;
 
   /// Draft JSON payload preview (3 ultrasonic sensors: front, left, right).
   String get mockJsonPreview {
@@ -118,9 +127,12 @@ class WheelchairState {
   }
 
   WheelchairState copyWith({
+    ConnectionMode? connectionMode,
+    String? wifiHost,
     bool? usbConnected,
     SystemStatus? status,
     int? batteryPercent,
+    bool? batteryAvailable,
     MovementDirection? direction,
     SensorReadings? sensors,
     bool? isVoiceListening,
@@ -137,9 +149,12 @@ class WheelchairState {
     List<AlertEntry>? logs,
   }) {
     return WheelchairState(
+      connectionMode: connectionMode ?? this.connectionMode,
+      wifiHost: wifiHost ?? this.wifiHost,
       usbConnected: usbConnected ?? this.usbConnected,
       status: status ?? this.status,
       batteryPercent: batteryPercent ?? this.batteryPercent,
+      batteryAvailable: batteryAvailable ?? this.batteryAvailable,
       direction: direction ?? this.direction,
       sensors: sensors ?? this.sensors,
       isVoiceListening: isVoiceListening ?? this.isVoiceListening,

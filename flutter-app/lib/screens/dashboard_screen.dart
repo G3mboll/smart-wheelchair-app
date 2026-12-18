@@ -33,10 +33,12 @@ class DashboardScreen extends StatelessWidget {
             Expanded(
               child: _InfoCard(
                 title: s.usbConnection,
-                value: state.usbConnected ? s.connected : s.disconnected,
+                value: state.usbConnected
+                    ? (state.isWifiMode ? 'Wi-Fi ✓' : '${s.connected} (Mock)')
+                    : s.disconnected,
                 icon: state.usbConnected
-                    ? Icons.usb_rounded
-                    : Icons.usb_off_rounded,
+                    ? Icons.wifi_rounded
+                    : Icons.wifi_off_rounded,
                 accentColor: state.usbConnected
                     ? SanadColors.readyGreen
                     : SanadColors.dangerRed,
@@ -71,10 +73,14 @@ class DashboardScreen extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleMedium),
                     const Spacer(),
                     Text(
-                      '${state.batteryPercent}%',
+                      state.batteryAvailable
+                          ? '${state.batteryPercent}%'
+                          : s.batteryNotAvailable,
                       style: TextStyle(
-                        color: batteryColor,
-                        fontSize: 24,
+                        color: state.batteryAvailable
+                            ? batteryColor
+                            : SanadColors.textSecondary,
+                        fontSize: state.batteryAvailable ? 24 : 14,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -84,7 +90,9 @@ class DashboardScreen extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: LinearProgressIndicator(
-                    value: state.batteryPercent / 100.0,
+                    value: state.batteryAvailable
+                        ? state.batteryPercent / 100.0
+                        : 0,
                     minHeight: 12,
                     backgroundColor: SanadColors.navyBackground,
                     valueColor: AlwaysStoppedAnimation<Color>(batteryColor),
