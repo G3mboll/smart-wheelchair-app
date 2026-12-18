@@ -170,12 +170,26 @@ class MockWheelchairController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Tests / connects to the ESP32 HTTP server over Wi-Fi.
+  /// Tests / connects to the ESP32 HTTP server over Wi-Fi with clear loading state.
   Future<bool> testWifiConnection() async {
-    final telemetry = await _wifiTransport.fetchStatus(_state.wifiHost);
+    _state = _state.copyWith(
+      connectionMode: ConnectionMode.wifi,
+      isConnectingWifi: true,
+      clearWifiStatus: true,
+    );
+    notifyListeners();
+
+    // Give the ESP32 up to 2 attempts so the user sees clear progress.
+    Esp32Telemetry? telemetry = await _wifiTransport.fetchStatus(_state.wifiHost);
+    if (telemetry == null) {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      telemetry = await _wifiTransport.fetchStatus(_state.wifiHost);
+    }
+
     if (telemetry != null) {
       _state = _state.copyWith(
         connectionMode: ConnectionMode.wifi,
+        isConnectingWifi: false,
         usbConnected: true,
         status: SystemStatus.ready,
         direction: MovementDirection.stop,
@@ -186,6 +200,10 @@ class MockWheelchairController extends ChangeNotifier {
           rearCm: _state.sensors.rearCm,
           leftCm: telemetry.leftCm,
           rightCm: telemetry.rightCm,
+        ),
+        wifiStatusMessage: strings.t(
+          'تم الاتصال بنجاح بالـ ESP32 (${_state.wifiHost}) ✓',
+          'Connected to ESP32 (${_state.wifiHost}) ✓',
         ),
         lastCommand: 'WIFI_OK',
       );
@@ -198,9 +216,14 @@ class MockWheelchairController extends ChangeNotifier {
 
     _state = _state.copyWith(
       connectionMode: ConnectionMode.wifi,
+      isConnectingWifi: false,
       usbConnected: false,
       status: SystemStatus.error,
       direction: MovementDirection.stop,
+      wifiStatusMessage: strings.t(
+        'تعذر الوصول إلى ${_state.wifiHost} — تأكد إن الموبايل على شبكة SANAD-Wheelchair واقفل بيانات الهاتف (4G)',
+        'Cannot reach ${_state.wifiHost} — join SANAD-Wheelchair Wi-Fi and turn off Mobile Data',
+      ),
       lastCommand: 'WIFI_ERR',
     );
     _addLog(

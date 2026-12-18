@@ -172,12 +172,14 @@ class _SystemScreenState extends State<SystemScreen> {
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
-                    height: 48,
+                    height: 50,
                     child: ElevatedButton.icon(
-                      onPressed: () {
-                        controller.setWifiHost(_ipController.text);
-                        controller.testWifiConnection();
-                      },
+                      onPressed: state.isConnectingWifi
+                          ? null
+                          : () {
+                              controller.setWifiHost(_ipController.text);
+                              controller.testWifiConnection();
+                            },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: SanadColors.primaryBlue,
                         foregroundColor: SanadColors.textPrimary,
@@ -185,10 +187,111 @@ class _SystemScreenState extends State<SystemScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      icon: const Icon(Icons.wifi_find_rounded),
-                      label: Text(s.testWifiButton),
+                      icon: state.isConnectingWifi
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: SanadColors.neonCyan,
+                              ),
+                            )
+                          : const Icon(Icons.wifi_find_rounded),
+                      label: Text(
+                        state.isConnectingWifi
+                            ? s.wifiConnectingTitle
+                            : s.testWifiButton,
+                      ),
                     ),
                   ),
+                  if (state.isConnectingWifi) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: SanadColors.neonCyan.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: SanadColors.neonCyan),
+                      ),
+                      child: Row(
+                        children: [
+                          const SizedBox(
+                            width: 26,
+                            height: 26,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3,
+                              color: SanadColors.neonCyan,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${s.wifiConnectingTitle} (${state.wifiHost})',
+                                  style: const TextStyle(
+                                    color: SanadColors.textPrimary,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  s.wifiConnectingHint,
+                                  style: const TextStyle(
+                                    color: SanadColors.textSecondary,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else if (state.wifiStatusMessage != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: (state.usbConnected
+                                ? SanadColors.readyGreen
+                                : SanadColors.dangerRed)
+                            .withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: state.usbConnected
+                              ? SanadColors.readyGreen
+                              : SanadColors.dangerRed,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            state.usbConnected
+                                ? Icons.check_circle_rounded
+                                : Icons.error_outline_rounded,
+                            color: state.usbConnected
+                                ? SanadColors.readyGreen
+                                : SanadColors.dangerRed,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              state.wifiStatusMessage!,
+                              style: const TextStyle(
+                                color: SanadColors.textPrimary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ] else ...[
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,

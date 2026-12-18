@@ -137,6 +137,12 @@ class AppStrings {
   String get modeWifiLabel => t('واي فاي (ESP32)', 'Wi-Fi (ESP32)');
   String get esp32IpLabel => t('عنوان IP للـ ESP32', 'ESP32 IP Address');
   String get testWifiButton => t('اتصال / فحص Wi-Fi', 'Connect / Test Wi-Fi');
+  String get wifiConnectingTitle =>
+      t('جاري الاتصال بالكرسي عبر Wi-Fi...', 'Connecting to SANAD over Wi-Fi...');
+  String get wifiConnectingHint => t(
+        'انتظر لحظات — تأكد إن موبايلك متصل بشبكة SANAD-Wheelchair وبيانات الهاتف (4G) مقفولة',
+        'Please wait — ensure phone is on SANAD-Wheelchair Wi-Fi with Mobile Data off',
+      );
   String get simulateUsbToggle => t('محاكاة حالة الاتصال (Mock)', 'Simulate Connection (Mock)');
   String get controllerLabel => t('المتحكم', 'Controller');
   String get controllerValue => t('ESP32 (MicroPython / Wi-Fi)', 'ESP32 (MicroPython / Wi-Fi)');

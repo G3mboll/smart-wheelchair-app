@@ -92,6 +92,8 @@ class WheelchairState {
     this.location,
     this.isLoadingLocation = false,
     this.locationErrorMessage,
+    this.isConnectingWifi = false,
+    this.wifiStatusMessage,
     required this.heartbeatCount,
     required this.logs,
   });
@@ -111,6 +113,8 @@ class WheelchairState {
   final WheelchairLocation? location;
   final bool isLoadingLocation;
   final String? locationErrorMessage;
+  final bool isConnectingWifi;
+  final String? wifiStatusMessage;
   final int heartbeatCount;
   final List<AlertEntry> logs;
 
@@ -145,6 +149,9 @@ class WheelchairState {
     bool? isLoadingLocation,
     String? locationErrorMessage,
     bool clearLocationError = false,
+    bool? isConnectingWifi,
+    String? wifiStatusMessage,
+    bool clearWifiStatus = false,
     int? heartbeatCount,
     List<AlertEntry>? logs,
   }) {
@@ -170,6 +177,10 @@ class WheelchairState {
       locationErrorMessage: clearLocationError
           ? null
           : (locationErrorMessage ?? this.locationErrorMessage),
+      isConnectingWifi: isConnectingWifi ?? this.isConnectingWifi,
+      wifiStatusMessage: clearWifiStatus
+          ? null
+          : (wifiStatusMessage ?? this.wifiStatusMessage),
       heartbeatCount: heartbeatCount ?? this.heartbeatCount,
       logs: logs ?? this.logs,
     );

@@ -34,7 +34,7 @@ class WifiTransport {
   WifiTransport({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
-  static const Duration _timeout = Duration(milliseconds: 1200);
+  static const Duration _timeout = Duration(milliseconds: 2500);
 
   Uri _uri(String host, String path) {
     final cleaned = host
