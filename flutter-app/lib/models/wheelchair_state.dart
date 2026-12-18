@@ -83,6 +83,7 @@ class WheelchairState {
     required this.isVoiceListening,
     required this.lastCommand,
     required this.lastVoiceTranscript,
+    this.voiceErrorMessage,
     required this.heartbeatCount,
     required this.logs,
   });
@@ -95,6 +96,7 @@ class WheelchairState {
   final bool isVoiceListening;
   final String lastCommand;
   final String? lastVoiceTranscript;
+  final String? voiceErrorMessage;
   final int heartbeatCount;
   final List<AlertEntry> logs;
 
@@ -120,6 +122,8 @@ class WheelchairState {
     String? lastCommand,
     String? lastVoiceTranscript,
     bool clearVoiceTranscript = false,
+    String? voiceErrorMessage,
+    bool clearVoiceError = false,
     int? heartbeatCount,
     List<AlertEntry>? logs,
   }) {
@@ -134,6 +138,9 @@ class WheelchairState {
       lastVoiceTranscript: clearVoiceTranscript
           ? null
           : (lastVoiceTranscript ?? this.lastVoiceTranscript),
+      voiceErrorMessage: clearVoiceError
+          ? null
+          : (voiceErrorMessage ?? this.voiceErrorMessage),
       heartbeatCount: heartbeatCount ?? this.heartbeatCount,
       logs: logs ?? this.logs,
     );

@@ -273,6 +273,17 @@ class ControlScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (state.voiceErrorMessage != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    state.voiceErrorMessage!,
+                    style: const TextStyle(
+                      color: SanadColors.warningAmber,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 if (state.isVoiceListening) ...[
                   const SizedBox(height: 10),
                   Text(

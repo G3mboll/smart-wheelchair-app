@@ -11,9 +11,11 @@ class SanadApp extends StatefulWidget {
   const SanadApp({
     super.key,
     this.startHeartbeat = true,
+    this.enableRealSpeech = true,
   });
 
   final bool startHeartbeat;
+  final bool enableRealSpeech;
 
   @override
   State<SanadApp> createState() => _SanadAppState();
@@ -27,6 +29,7 @@ class _SanadAppState extends State<SanadApp> {
     super.initState();
     _controller = MockWheelchairController(
       startHeartbeat: widget.startHeartbeat,
+      enableRealSpeech: widget.enableRealSpeech,
     );
   }
 

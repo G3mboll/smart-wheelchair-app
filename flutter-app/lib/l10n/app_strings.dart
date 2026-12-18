@@ -81,7 +81,7 @@ class AppStrings {
       );
   String get stopButtonLabel => t('إيقاف فوري  STOP', 'EMERGENCY STOP');
   String get resumeLabel => t('استئناف التشغيل', 'Resume Ready');
-  String get voiceControlTitle => t('التحكم الصوتي (واجهة v1)', 'Voice Control (v1 UI)');
+  String get voiceControlTitle => t('التحكم الصوتي (الميكروفون)', 'Voice Control (Microphone)');
   String get voiceTapToListen => t('اضغط للاستماع لأمر صوتي', 'Tap to listen for a voice command');
   String get voiceListening => t('جاري الاستماع... قل: أمام / خلف / يمين / يسار / قف',
       'Listening... Say: Forward / Backward / Left / Right / Stop');

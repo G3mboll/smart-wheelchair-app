@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../l10n/app_strings.dart';
 import '../models/wheelchair_state.dart';
+import 'voice_command_service.dart';
 
 /// Mock controller simulating the SANAD wheelchair over USB Serial (OTG).
 ///
@@ -9,8 +10,10 @@ import '../models/wheelchair_state.dart';
 /// Commands mirror docs/PROTOCOL-DRAFT.md:
 /// FORWARD, BACKWARD, LEFT, RIGHT, STOP, GET_STATUS, PING (500ms).
 class MockWheelchairController extends ChangeNotifier {
-  MockWheelchairController({bool startHeartbeat = true})
-      : _language = AppLanguage.ar,
+  MockWheelchairController({
+    bool startHeartbeat = true,
+    this.enableRealSpeech = true,
+  }) : _language = AppLanguage.ar,
         _state = WheelchairState(
           usbConnected: true,
           status: SystemStatus.ready,
@@ -47,6 +50,8 @@ class MockWheelchairController extends ChangeNotifier {
     }
   }
 
+  final bool enableRealSpeech;
+  final VoiceCommandService _voiceService = VoiceCommandService();
   AppLanguage _language;
   WheelchairState _state;
   Timer? _heartbeatTimer;
@@ -139,6 +144,9 @@ class MockWheelchairController extends ChangeNotifier {
 
   /// Emergency STOP button: halts movement and locks status to STOPPED.
   void triggerEmergencyStop() {
+    if (enableRealSpeech) {
+      unawaited(_voiceService.stopListening());
+    }
     _state = _state.copyWith(
       status: SystemStatus.stopped,
       direction: MovementDirection.stop,
@@ -173,17 +181,98 @@ class MockWheelchairController extends ChangeNotifier {
     );
   }
 
-  /// Toggle Voice Control listening state (UI + mock simulation in v1).
-  void toggleVoiceListening() {
-    final nextListening = !_state.isVoiceListening;
+  /// Toggle Voice Control listening state (real microphone via speech_to_text).
+  Future<void> toggleVoiceListening() async {
+    if (_state.isVoiceListening) {
+      if (enableRealSpeech) {
+        await _voiceService.stopListening();
+      }
+      _state = _state.copyWith(
+        isVoiceListening: false,
+        clearVoiceError: true,
+      );
+      _addLog(
+        ar: 'إيقاف الاستماع الصوتي',
+        en: 'Voice listening stopped',
+      );
+      return;
+    }
+
     _state = _state.copyWith(
-      isVoiceListening: nextListening,
-      clearVoiceTranscript: nextListening,
+      isVoiceListening: true,
+      clearVoiceTranscript: true,
+      clearVoiceError: true,
     );
     _addLog(
-      ar: nextListening ? 'بدء الاستماع الصوتي (Mock)' : 'إيقاف الاستماع الصوتي',
-      en: nextListening ? 'Voice listening started (Mock)' : 'Voice listening stopped',
+      ar: 'بدء الاستماع الصوتي عبر الميكروفون',
+      en: 'Microphone voice listening started',
     );
+
+    if (!enableRealSpeech) return;
+
+    final started = await _voiceService.startListening(
+      language: _language,
+      onResult: (words, isFinal) {
+        if (words.trim().isEmpty) return;
+        _state = _state.copyWith(lastVoiceTranscript: words.trim());
+        final cmd = parseVoiceCommand(words);
+        if (cmd != null) {
+          unawaited(_voiceService.stopListening());
+          _state = _state.copyWith(isVoiceListening: false);
+          if (cmd == MovementDirection.stop) {
+            triggerEmergencyStop();
+          } else {
+            _addLog(
+              ar: 'أمر صوتي: «${words.trim()}» ← ${_protocolCommandFor(cmd)}',
+              en: 'Voice command: "${words.trim()}" -> ${_protocolCommandFor(cmd)}',
+            );
+            startMove(cmd);
+          }
+        } else if (isFinal) {
+          _state = _state.copyWith(isVoiceListening: false);
+          _addLog(
+            ar: 'لم يُعرف الأمر الصوتي: «${words.trim()}»',
+            en: 'Unrecognized voice command: "${words.trim()}"',
+            isWarning: true,
+          );
+        } else {
+          notifyListeners();
+        }
+      },
+      onStatus: (status) {
+        if (status == 'done' || status == 'notListening') {
+          if (_state.isVoiceListening) {
+            _state = _state.copyWith(isVoiceListening: false);
+            notifyListeners();
+          }
+        }
+      },
+      onError: (errMsg) {
+        final friendly = errMsg == 'mic_unavailable'
+            ? strings.t(
+                'تعذر الوصول للميكروفون أو خدمة التعرف على الصوت — تأكد من إعطاء إذن المايك',
+                'Microphone or speech service unavailable — please allow mic permission',
+              )
+            : strings.t(
+                'خطأ في الاستماع الصوتي ($errMsg)',
+                'Voice recognition error ($errMsg)',
+              );
+        _state = _state.copyWith(
+          isVoiceListening: false,
+          voiceErrorMessage: friendly,
+        );
+        _addLog(
+          ar: 'خطأ في التحكم الصوتي: $errMsg',
+          en: 'Voice control error: $errMsg',
+          isWarning: true,
+        );
+      },
+    );
+
+    if (!started && _state.isVoiceListening) {
+      _state = _state.copyWith(isVoiceListening: false);
+      notifyListeners();
+    }
   }
 
   /// Simulates receiving a recognized voice command in Mock mode.
@@ -313,6 +402,9 @@ class MockWheelchairController extends ChangeNotifier {
   @override
   void dispose() {
     _heartbeatTimer?.cancel();
+    if (enableRealSpeech) {
+      unawaited(_voiceService.stopListening());
+    }
     super.dispose();
   }
 }

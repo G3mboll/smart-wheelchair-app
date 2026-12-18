@@ -2,10 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sanad_wheelchair_app/main.dart';
 import 'package:sanad_wheelchair_app/models/wheelchair_state.dart';
 import 'package:sanad_wheelchair_app/services/mock_wheelchair_controller.dart';
+import 'package:sanad_wheelchair_app/services/voice_command_service.dart';
 
 void main() {
   testWidgets('Renders all 4 tabs and toggles Arabic / English', (tester) async {
-    await tester.pumpWidget(const SanadApp(startHeartbeat: false));
+    await tester.pumpWidget(
+      const SanadApp(startHeartbeat: false, enableRealSpeech: false),
+    );
 
     // Starts in Arabic
     expect(find.text('سَنَد'), findsOneWidget);
@@ -41,7 +44,10 @@ void main() {
   });
 
   test('MockWheelchairController enforces dead-man stop and USB disconnect safety', () {
-    final controller = MockWheelchairController(startHeartbeat: false);
+    final controller = MockWheelchairController(
+      startHeartbeat: false,
+      enableRealSpeech: false,
+    );
     addTearDown(controller.dispose);
 
     // Hold forward -> ACTIVE / FORWARD
@@ -76,17 +82,35 @@ void main() {
     expect(controller.state.lastCommand, 'STOP');
   });
 
-  test('Voice listening state toggles and simulated command works', () {
-    final controller = MockWheelchairController(startHeartbeat: false);
+  test('Voice listening state toggles and simulated command works', () async {
+    final controller = MockWheelchairController(
+      startHeartbeat: false,
+      enableRealSpeech: false,
+    );
     addTearDown(controller.dispose);
 
     expect(controller.state.isVoiceListening, isFalse);
-    controller.toggleVoiceListening();
+    await controller.toggleVoiceListening();
     expect(controller.state.isVoiceListening, isTrue);
 
     controller.simulateVoiceCommand(MovementDirection.right, 'يمين');
     expect(controller.state.isVoiceListening, isFalse);
     expect(controller.state.direction, MovementDirection.right);
     expect(controller.state.lastCommand, 'RIGHT');
+  });
+
+  test('parseVoiceCommand recognizes Arabic and English commands with STOP priority', () {
+    expect(parseVoiceCommand('أمام'), MovementDirection.forward);
+    expect(parseVoiceCommand('امام قدام'), MovementDirection.forward);
+    expect(parseVoiceCommand('خلف'), MovementDirection.backward);
+    expect(parseVoiceCommand('ارجع ورا'), MovementDirection.backward);
+    expect(parseVoiceCommand('يمين'), MovementDirection.right);
+    expect(parseVoiceCommand('شمال'), MovementDirection.left);
+    expect(parseVoiceCommand('يسار'), MovementDirection.left);
+    expect(parseVoiceCommand('قف'), MovementDirection.stop);
+    expect(parseVoiceCommand('أمام قف'), MovementDirection.stop);
+    expect(parseVoiceCommand('go forward'), MovementDirection.forward);
+    expect(parseVoiceCommand('stop now'), MovementDirection.stop);
+    expect(parseVoiceCommand('مرحبا'), isNull);
   });
 }
