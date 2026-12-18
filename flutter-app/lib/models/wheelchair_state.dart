@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/location_service.dart';
 import '../theme/sanad_theme.dart';
 
 enum SystemStatus { ready, active, stopped, error }
@@ -26,7 +27,6 @@ class SensorReadings {
 
   int get minDistanceCm {
     var minVal = frontCm;
-    if (rearCm < minVal) minVal = rearCm;
     if (leftCm < minVal) minVal = leftCm;
     if (rightCm < minVal) minVal = rightCm;
     return minVal;
@@ -84,6 +84,9 @@ class WheelchairState {
     required this.lastCommand,
     required this.lastVoiceTranscript,
     this.voiceErrorMessage,
+    this.location,
+    this.isLoadingLocation = false,
+    this.locationErrorMessage,
     required this.heartbeatCount,
     required this.logs,
   });
@@ -97,19 +100,21 @@ class WheelchairState {
   final String lastCommand;
   final String? lastVoiceTranscript;
   final String? voiceErrorMessage;
+  final WheelchairLocation? location;
+  final bool isLoadingLocation;
+  final String? locationErrorMessage;
   final int heartbeatCount;
   final List<AlertEntry> logs;
 
   bool get obstacleDetected => sensors.hasObstacle;
   bool get isLowBattery => batteryPercent <= 20;
 
-  /// Draft JSON payload preview (matches docs/PROTOCOL-DRAFT.md).
+  /// Draft JSON payload preview (3 ultrasonic sensors: front, left, right).
   String get mockJsonPreview {
     final statusStr = status.name.toUpperCase();
     return '{"battery":$batteryPercent,"front":${sensors.frontCm},'
         '"left":${sensors.leftCm},"right":${sensors.rightCm},'
-        '"rear":${sensors.rearCm},"status":"$statusStr",'
-        '"obstacle":$obstacleDetected}';
+        '"status":"$statusStr","obstacle":$obstacleDetected}';
   }
 
   WheelchairState copyWith({
@@ -124,6 +129,10 @@ class WheelchairState {
     bool clearVoiceTranscript = false,
     String? voiceErrorMessage,
     bool clearVoiceError = false,
+    WheelchairLocation? location,
+    bool? isLoadingLocation,
+    String? locationErrorMessage,
+    bool clearLocationError = false,
     int? heartbeatCount,
     List<AlertEntry>? logs,
   }) {
@@ -141,6 +150,11 @@ class WheelchairState {
       voiceErrorMessage: clearVoiceError
           ? null
           : (voiceErrorMessage ?? this.voiceErrorMessage),
+      location: location ?? this.location,
+      isLoadingLocation: isLoadingLocation ?? this.isLoadingLocation,
+      locationErrorMessage: clearLocationError
+          ? null
+          : (locationErrorMessage ?? this.locationErrorMessage),
       heartbeatCount: heartbeatCount ?? this.heartbeatCount,
       logs: logs ?? this.logs,
     );

@@ -47,12 +47,6 @@ class WheelchairRadar extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          _DistanceBadge(
-            label: strings.rear,
-            distanceCm: sensors.rearCm,
-            icon: Icons.arrow_downward_rounded,
-          ),
         ],
       ),
     );

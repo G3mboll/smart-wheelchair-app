@@ -7,7 +7,11 @@ import 'package:sanad_wheelchair_app/services/voice_command_service.dart';
 void main() {
   testWidgets('Renders all 4 tabs and toggles Arabic / English', (tester) async {
     await tester.pumpWidget(
-      const SanadApp(startHeartbeat: false, enableRealSpeech: false),
+      const SanadApp(
+        startHeartbeat: false,
+        enableRealSpeech: false,
+        enableRealLocation: false,
+      ),
     );
 
     // Starts in Arabic
@@ -112,5 +116,19 @@ void main() {
     expect(parseVoiceCommand('go forward'), MovementDirection.forward);
     expect(parseVoiceCommand('stop now'), MovementDirection.stop);
     expect(parseVoiceCommand('مرحبا'), isNull);
+  });
+
+  test('GPS location refresh updates coordinates and Maps URL', () async {
+    final controller = MockWheelchairController(
+      startHeartbeat: false,
+      enableRealSpeech: false,
+      enableRealLocation: false,
+    );
+    addTearDown(controller.dispose);
+
+    expect(controller.state.location, isNull);
+    await controller.refreshLocation();
+    expect(controller.state.location, isNotNull);
+    expect(controller.state.location!.googleMapsUrl, contains('maps.google.com'));
   });
 }

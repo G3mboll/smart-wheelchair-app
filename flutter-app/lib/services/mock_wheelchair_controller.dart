@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../l10n/app_strings.dart';
 import '../models/wheelchair_state.dart';
+import 'location_service.dart';
 import 'voice_command_service.dart';
 
 /// Mock controller simulating the SANAD wheelchair over USB Serial (OTG).
@@ -13,6 +14,7 @@ class MockWheelchairController extends ChangeNotifier {
   MockWheelchairController({
     bool startHeartbeat = true,
     this.enableRealSpeech = true,
+    this.enableRealLocation = true,
   }) : _language = AppLanguage.ar,
         _state = WheelchairState(
           usbConnected: true,
@@ -51,7 +53,9 @@ class MockWheelchairController extends ChangeNotifier {
   }
 
   final bool enableRealSpeech;
+  final bool enableRealLocation;
   final VoiceCommandService _voiceService = VoiceCommandService();
+  final LocationService _locationService = LocationService();
   AppLanguage _language;
   WheelchairState _state;
   Timer? _heartbeatTimer;
@@ -364,6 +368,75 @@ class MockWheelchairController extends ChangeNotifier {
   void clearLogs() {
     _state = _state.copyWith(logs: const []);
     notifyListeners();
+  }
+
+  /// Fetch real GPS coordinates from the Android phone (mounted on the wheelchair).
+  Future<void> refreshLocation() async {
+    _state = _state.copyWith(
+      isLoadingLocation: true,
+      clearLocationError: true,
+    );
+    notifyListeners();
+
+    if (!enableRealLocation) {
+      _state = _state.copyWith(
+        isLoadingLocation: false,
+        location: WheelchairLocation(
+          latitude: 30.04442,
+          longitude: 31.23571,
+          accuracyMeters: 12.0,
+          updatedAt: DateTime.now(),
+        ),
+      );
+      _addLog(
+        ar: 'تحديث موقع تجريبي (Mock GPS)',
+        en: 'Mock GPS location updated',
+      );
+      return;
+    }
+
+    final result = await _locationService.fetchCurrentLocation();
+    if (result.location != null) {
+      _state = _state.copyWith(
+        isLoadingLocation: false,
+        location: result.location,
+        clearLocationError: true,
+      );
+      _addLog(
+        ar: 'تم تحديد موقع الكرسي (GPS): ${result.location!.coordinatesText}',
+        en: 'GPS location updated: ${result.location!.coordinatesText}',
+      );
+      return;
+    }
+
+    final errorMsg = switch (result.failure) {
+      LocationFailure.serviceDisabled => strings.t(
+          'خدمة الموقع (GPS) مقفولة — فعّل الـ Location في الموبايل',
+          'GPS Location service is off — please enable Location on your phone',
+        ),
+      LocationFailure.permissionDenied => strings.t(
+          'تم رفض إذن الموقع — وافق على الإذن لتحديد مكان الكرسي',
+          'Location permission denied — please allow Location access',
+        ),
+      LocationFailure.permissionDeniedForever => strings.t(
+          'إذن الموقع محظور نهائيًا — فعّله من إعدادات التطبيق',
+          'Location permission permanently denied — enable it in App Settings',
+        ),
+      _ => strings.t(
+          'تعذر تحديد الموقع حاليًا — تأكد من تفعيل GPS وحاول تاني',
+          'Could not fetch GPS location — please try again',
+        ),
+    };
+
+    _state = _state.copyWith(
+      isLoadingLocation: false,
+      locationErrorMessage: errorMsg,
+    );
+    _addLog(
+      ar: 'تعذر تحديث موقع GPS',
+      en: 'Failed to update GPS location',
+      isWarning: true,
+    );
   }
 
   String _protocolCommandFor(MovementDirection direction) {

@@ -74,6 +74,21 @@ class AppStrings {
   String get dangerObstacle => t('عائق — توقف', 'Obstacle Detected');
   String get quickEmergencyStop => t('إيقاف طوارئ STOP', 'EMERGENCY STOP');
 
+  // Location (GPS)
+  String get locationTitle => t('موقع الكرسي (GPS)', 'Wheelchair Location (GPS)');
+  String get locationNotFetched => t(
+        'اضغط «تحديث الموقع» لتحديد مكان الكرسي عبر GPS الموبايل',
+        'Tap Refresh GPS to locate the wheelchair via phone GPS',
+      );
+  String get locationLoading => t('جاري تحديد الموقع...', 'Locating via GPS...');
+  String get locationRefresh => t('تحديث الموقع', 'Refresh GPS');
+  String get locationCopyLink => t('نسخ رابط الخريطة', 'Copy Maps Link');
+  String get locationCopiedSnack => t(
+        'تم نسخ رابط الموقع على خرائط جوجل',
+        'Google Maps location link copied',
+      );
+  String get locationAccuracy => t('الدقة', 'Accuracy');
+
   // Control screen
   String get holdToMoveHint => t(
         'اضغط باستمرار للتحرك — رفع الإصبع يوقف الكرسي فورًا',
@@ -92,8 +107,8 @@ class AppStrings {
   // Sensors screen
   String get sensorsTitle => t('خريطة الحساسات العلوية', 'Top-Down Sensor Map');
   String get sensorsSubtitle => t(
-        'المسافات بالسنتيمتر — بيانات تجريبية لحين حسم عدد الحساسات من الهاردوير',
-        'Distances in cm — Mock readings until hardware confirms sensor layout',
+        '3 حساسات Ultrasonic (أمام / يمين / يسار) — المسافات بالسنتيمتر (بيانات تجريبية)',
+        '3 Ultrasonic Sensors (Front / Right / Left) — Distances in cm (Mock)',
       );
   String get front => t('أمام', 'Front');
   String get rear => t('خلف', 'Rear');

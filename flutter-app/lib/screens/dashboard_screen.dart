@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../l10n/app_strings.dart';
 import '../models/wheelchair_state.dart';
 import '../services/mock_wheelchair_controller.dart';
@@ -187,6 +188,120 @@ class DashboardScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
+
+        // Wheelchair GPS Location Card
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.location_on_rounded,
+                        color: SanadColors.neonCyan, size: 24),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        s.locationTitle,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    if (state.isLoadingLocation)
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (state.location != null) ...[
+                  Text(
+                    state.location!.coordinatesText,
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(
+                      color: SanadColors.neonCyan,
+                      fontFamily: 'monospace',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${s.locationAccuracy}: ±${state.location!.accuracyMeters.toStringAsFixed(0)} m',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ] else if (state.isLoadingLocation) ...[
+                  Text(
+                    s.locationLoading,
+                    style: const TextStyle(color: SanadColors.neonCyan),
+                  ),
+                ] else ...[
+                  Text(
+                    s.locationNotFetched,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ],
+                if (state.locationErrorMessage != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    state.locationErrorMessage!,
+                    style: const TextStyle(
+                      color: SanadColors.warningAmber,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: state.isLoadingLocation
+                          ? null
+                          : controller.refreshLocation,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: SanadColors.primaryBlue,
+                        foregroundColor: SanadColors.textPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(Icons.my_location_rounded, size: 18),
+                      label: Text(s.locationRefresh),
+                    ),
+                    if (state.location != null)
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: state.location!.googleMapsUrl),
+                          );
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(s.locationCopiedSnack)),
+                            );
+                          }
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: SanadColors.neonCyan,
+                          side: const BorderSide(color: SanadColors.neonCyan),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.copy_rounded, size: 18),
+                        label: Text(s.locationCopyLink),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
 
         // Quick Emergency STOP button
         SizedBox(
