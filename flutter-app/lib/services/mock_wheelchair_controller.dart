@@ -62,6 +62,9 @@ class MockWheelchairController extends ChangeNotifier {
   final LocationService _locationService = LocationService();
   final WifiTransport _wifiTransport = WifiTransport();
   bool _wifiPollInFlight = false;
+  int _wifiTickCounter = 0;
+  int _consecutiveWifiFailures = 0;
+  static const int _maxWifiFailuresBeforeDisconnect = 4;
   AppLanguage _language;
   WheelchairState _state;
   Timer? _heartbeatTimer;
@@ -79,6 +82,9 @@ class MockWheelchairController extends ChangeNotifier {
   void _onHeartbeatTick() {
     if (_state.isWifiMode) {
       if (!_state.usbConnected || _wifiPollInFlight) return;
+      _wifiTickCounter++;
+      // Poll ESP32 every 1.5s (3 x 500ms) so single-threaded MicroPython isn't flooded.
+      if (_wifiTickCounter % 3 != 0) return;
       unawaited(_pollWifiStatus());
       return;
     }
@@ -92,7 +98,9 @@ class MockWheelchairController extends ChangeNotifier {
     try {
       final telemetry = await _wifiTransport.fetchStatus(_state.wifiHost);
       if (telemetry == null) {
-        if (_state.usbConnected) {
+        _consecutiveWifiFailures++;
+        if (_consecutiveWifiFailures >= _maxWifiFailuresBeforeDisconnect &&
+            _state.usbConnected) {
           _state = _state.copyWith(
             usbConnected: false,
             status: SystemStatus.error,
@@ -108,6 +116,7 @@ class MockWheelchairController extends ChangeNotifier {
         return;
       }
 
+      _consecutiveWifiFailures = 0;
       _state = _state.copyWith(
         usbConnected: true,
         heartbeatCount: _state.heartbeatCount + 1,
@@ -187,6 +196,8 @@ class MockWheelchairController extends ChangeNotifier {
     }
 
     if (telemetry != null) {
+      _consecutiveWifiFailures = 0;
+      _wifiTickCounter = 0;
       _state = _state.copyWith(
         connectionMode: ConnectionMode.wifi,
         isConnectingWifi: false,
