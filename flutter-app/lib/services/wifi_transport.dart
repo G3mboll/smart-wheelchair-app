@@ -65,10 +65,14 @@ class WifiTransport {
 
       final rawBattery = decoded['battery'];
       final int? battery = rawBattery is num ? rawBattery.round().clamp(0, 100) : null;
-      final front = _asInt(decoded['front'], 120);
-      final left = _asInt(decoded['left'], 100);
-      final right = _asInt(decoded['right'], 100);
-      final obstacle = decoded['obstacle'] == true;
+      // Support both teammate's short keys (f, l, r) and draft keys (front, left, right).
+      final front = _asInt(decoded['f'] ?? decoded['front'], 120);
+      final left = _asInt(decoded['l'] ?? decoded['left'], 100);
+      final right = _asInt(decoded['r'] ?? decoded['right'], 100);
+      final obstacle = decoded['obstacle'] == true ||
+          front < 20 ||
+          left < 12 ||
+          right < 12;
       final statusStr = (decoded['status'] ?? 'READY').toString().toUpperCase();
 
       final status = switch (statusStr) {

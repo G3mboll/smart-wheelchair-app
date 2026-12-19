@@ -61,6 +61,7 @@ class MockWheelchairController extends ChangeNotifier {
   final VoiceCommandService _voiceService = VoiceCommandService();
   final LocationService _locationService = LocationService();
   final WifiTransport _wifiTransport = WifiTransport();
+  Timer? _wifiCommandTimer;
   bool _wifiPollInFlight = false;
   int _wifiTickCounter = 0;
   int _consecutiveWifiFailures = 0;
@@ -256,6 +257,50 @@ class MockWheelchairController extends ChangeNotifier {
     }
   }
 
+  String _esp32CmdPath(MovementDirection direction) {
+    switch (direction) {
+      case MovementDirection.forward:
+        return '/cmd?d=f';
+      case MovementDirection.backward:
+        return '/cmd?d=b';
+      case MovementDirection.left:
+        return '/cmd?d=l';
+      case MovementDirection.right:
+        return '/cmd?d=r';
+      case MovementDirection.stop:
+        return '/cmd?d=s';
+    }
+  }
+
+  /// ESP32 has WEB_TIMEOUT = 700ms, so we repeat `/cmd?d=...` every 200ms while moving.
+  void _startWifiMoveKeepalive(MovementDirection direction) {
+    _wifiCommandTimer?.cancel();
+    final path = _esp32CmdPath(direction);
+    _sendWifiIfActive(path);
+    if (_state.isWifiMode &&
+        _state.usbConnected &&
+        direction != MovementDirection.stop) {
+      _wifiCommandTimer = Timer.periodic(
+        const Duration(milliseconds: 200),
+        (_) {
+          if (!_state.isWifiMode ||
+              !_state.usbConnected ||
+              _state.direction != direction) {
+            _wifiCommandTimer?.cancel();
+            return;
+          }
+          _sendWifiIfActive(path);
+        },
+      );
+    }
+  }
+
+  void _stopWifiMoveKeepalive() {
+    _wifiCommandTimer?.cancel();
+    _wifiCommandTimer = null;
+    _sendWifiIfActive('/cmd?d=s');
+  }
+
   /// Hold-to-move: starts moving while button is held down.
   void startMove(MovementDirection direction) {
     if (direction == MovementDirection.stop) {
@@ -303,7 +348,7 @@ class MockWheelchairController extends ChangeNotifier {
       direction: direction,
       lastCommand: cmd,
     );
-    _sendWifiIfActive('/${direction.name}');
+    _startWifiMoveKeepalive(direction);
     notifyListeners();
   }
 
@@ -315,7 +360,7 @@ class MockWheelchairController extends ChangeNotifier {
       direction: MovementDirection.stop,
       lastCommand: 'STOP',
     );
-    _sendWifiIfActive('/stop');
+    _stopWifiMoveKeepalive();
     notifyListeners();
   }
 
@@ -326,7 +371,7 @@ class MockWheelchairController extends ChangeNotifier {
       direction: MovementDirection.stop,
       lastCommand: 'STOP',
     );
-    _sendWifiIfActive('/stop');
+    _stopWifiMoveKeepalive();
     notifyListeners();
   }
 
@@ -336,7 +381,7 @@ class MockWheelchairController extends ChangeNotifier {
     if (enableRealSpeech) {
       unawaited(_voiceService.stopListening());
     }
-    _sendWifiIfActive('/stop');
+    _stopWifiMoveKeepalive();
     _state = _state.copyWith(
       status: SystemStatus.stopped,
       direction: MovementDirection.stop,
@@ -662,6 +707,7 @@ class MockWheelchairController extends ChangeNotifier {
   @override
   void dispose() {
     _heartbeatTimer?.cancel();
+    _wifiCommandTimer?.cancel();
     _wifiTransport.dispose();
     if (enableRealSpeech) {
       unawaited(_voiceService.stopListening());
